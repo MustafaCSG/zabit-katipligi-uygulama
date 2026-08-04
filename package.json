@@ -1,0 +1,23 @@
+{
+  "name": "klavye-sinav-sistemi",
+  "version": "1.0.0",
+  "description": "İnternetsiz Sınıf İçi Klavye Sınav Sistemi (Katip Online Tasarım)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "klavye",
+    "katiplik",
+    "sinav",
+    "offline",
+    "classroom"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

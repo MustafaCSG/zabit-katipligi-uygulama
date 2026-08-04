@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>M58 BİLİŞİM | Katiplik Klavye Testi (İnternetsiz Sınıf Sistemi)</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+  <!-- Top Main Header (Hidden during typing/results for full screen immersion) -->
+  <header id="main-app-header" class="main-header">
+    <a href="/" class="brand-logo">
+      <span class="brand-katip">M58</span>
+      <span class="brand-online">BİLİŞİM</span>
+    </a>
+    <div class="header-status">
+      <span id="role-badge" class="badge-role badge-teacher" style="display: none;">
+        ⚡ Öğretmen Modu
+      </span>
+      <span id="student-role-badge" class="badge-role badge-student" style="display: none;">
+        👤 Öğrenci: <strong id="header-student-name">-</strong>
+      </span>
+    </div>
+  </header>
+
+  <!-- 5-Second Countdown Overlay Modal -->
+  <div id="countdown-overlay" class="countdown-overlay" style="display: none;">
+    <div id="countdown-number" class="countdown-number">5</div>
+    <div class="countdown-text">Sınav Başlıyor, Elleri Klavyeye Yerleştirin!</div>
+  </div>
+
+  <main class="app-container">
+
+    <!-- VIEW 1: Role Selection Screen -->
+    <section id="view-role-selector" class="view-section active">
+      <div style="text-align: center; margin-top: 1rem;">
+        <h1 style="font-family: var(--font-heading); font-size: 2rem; font-weight: 800; color: #2d3748;">
+          M58 BİLİŞİM - İnternetsiz Sınıf İçi Klavye Sınav Sistemi
+        </h1>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">
+          Lütfen bu bilgisayardaki kullanım rolünüzü seçiniz
+        </p>
+      </div>
+
+      <div class="role-card-container">
+        <!-- Teacher Role -->
+        <div class="role-card teacher-card" onclick="selectRole('teacher')">
+          <div class="role-icon">🎓</div>
+          <h2 class="role-title">Öğretmen Girişi</h2>
+          <p class="role-desc">
+            Sunucuyu yönetin, metin ve süre seçin, tüm öğrencilerin sınavını aynı anda başlatın ve sonuçları görün.
+          </p>
+          <button class="btn-select-role btn-primary-orange">Öğretmen Paneline Git ▶</button>
+        </div>
+
+        <!-- Student Role -->
+        <div class="role-card student-card">
+          <div class="role-icon">👨‍🎓</div>
+          <h2 class="role-title">Öğrenci Girişi</h2>
+          <p class="role-desc">
+            Öğretmeninize bağlanarak sınıf içi klavye sınavına ve yarışmasına katılın.
+          </p>
+          <div style="width: 100%; margin-bottom: 1rem;">
+            <input type="text" id="student-name-input" class="form-input" placeholder="Adınız ve Soyadınız" style="text-align: center;">
+          </div>
+          <button class="btn-select-role btn-teal" onclick="selectRole('student')">Sınıfa Bağlan ▶</button>
+        </div>
+
+        <!-- Standalone Single Practice -->
+        <div class="role-card" onclick="selectRole('standalone')">
+          <div class="role-icon">⌨️</div>
+          <h2 class="role-title">Bireysel Çalışma</h2>
+          <p class="role-desc">
+            Herhangi bir sunucuya bağlanmadan tek başınıza 30 mülakat metninde serbest klavye pratik yapın.
+          </p>
+          <button class="btn-select-role btn-primary-blue">Bireysel Pratik Başlat ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Teacher Control Panel -->
+    <section id="view-teacher-dashboard" class="view-section">
+      <div class="dashboard-grid">
+        
+        <!-- Left Main Panel: Exam Controls -->
+        <div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <span>⌨️</span> Klavye Mülakat Uygulaması (M58 BİLİŞİM Öğretmen Yönetimi)
+            </div>
+            <div class="panel-body">
+              <div class="setup-form-grid">
+                <!-- Ana Metin Grubu -->
+                <div class="form-group">
+                  <label class="form-label">Ana Metin Grubu :</label>
+                  <select class="form-select" disabled>
+                    <option>Zabıt Katipliği Metinleri (2025)</option>
+                  </select>
+                </div>
+
+                <!-- Metin Seç -->
+                <div class="form-group">
+                  <label class="form-label">Metin Seç :</label>
+                  <select id="teacher-text-select" class="form-select" onchange="onTeacherConfigChange()">
+                    <!-- Options populated via JS -->
+                  </select>
+                </div>
+              </div>
+
+              <!-- Custom Text Area (If custom text selected) -->
+              <div id="custom-text-wrapper" class="form-group" style="display: none;">
+                <label class="form-label">Özel Metin İçeriği :</label>
+                <textarea id="custom-text-input" class="form-textarea" rows="4" placeholder="Metninizi buraya yapıştırın..." onchange="onTeacherConfigChange()"></textarea>
+              </div>
+
+              <div class="setup-form-grid" style="margin-top: 0.5rem;">
+                <!-- İmla Kuralı Seç -->
+                <div class="form-group">
+                  <label class="form-label">İmla Kuralı Seç :</label>
+                  <div class="option-buttons-group">
+                    <button type="button" id="btn-imla-imlali" class="btn-option" onclick="setImlaMode('imlali')">İmlalı</button>
+                    <button type="button" id="btn-imla-imlasiz" class="btn-option active" onclick="setImlaMode('imlasiz')">İmlasız</button>
+                    <button type="button" id="btn-imla-ozel" class="btn-option" onclick="setImlaMode('ozel')">Özel</button>
+                  </div>
+                </div>
+
+                <!-- Süre Seç -->
+                <div class="form-group">
+                  <label class="form-label">Süre Seç :</label>
+                  <div class="option-buttons-group">
+                    <button type="button" class="btn-option btn-duration" data-sec="60" onclick="setDuration(60)">1:00</button>
+                    <button type="button" class="btn-option btn-duration" data-sec="120" onclick="setDuration(120)">2:00</button>
+                    <button type="button" class="btn-option btn-duration active" data-sec="180" onclick="setDuration(180)">3:00</button>
+                    <button type="button" class="btn-option btn-duration" data-sec="240" onclick="setDuration(240)">4:00</button>
+                    <button type="button" class="btn-option btn-duration" data-sec="300" onclick="setDuration(300)">5:00</button>
+                    <button type="button" class="btn-option btn-duration" data-sec="600" onclick="setDuration(600)">10:00</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Start Button -->
+              <button id="btn-start-exam-broadcast" class="btn-start-exam" onclick="teacherStartExam()">
+                🚀 TÜM SINIF İÇİN SINAVI BAŞLAT ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Leaderboard & Full Results Table for Teacher -->
+          <div class="panel-card">
+            <div class="panel-header" style="background: linear-gradient(135deg, #2b6cb0, #2c5282); justify-content: space-between;">
+              <span>🏆 Sınıf Sınav Sonuçları (Tüm Öğrenciler)</span>
+              <button class="btn-option" style="color: #fff; background: rgba(255,255,255,0.25); border: none; font-size: 0.85rem; padding: 0.35rem 0.85rem;" onclick="exportLeaderboardCSV()">
+                📥 Excel / CSV İndir
+              </button>
+            </div>
+            <div class="panel-body" style="padding: 0.5rem; overflow-x: auto;">
+              <table class="leaderboard-table">
+                <thead>
+                  <tr>
+                    <th>Sıra</th>
+                    <th>Öğrenci Adı</th>
+                    <th>DKP (Kelime/Dk)</th>
+                    <th>Doğru</th>
+                    <th>Yanlış</th>
+                    <th>Toplam</th>
+                    <th>Hata Oranı</th>
+                    <th>Tuş Vuruşu (Y/D)</th>
+                    <th>Puan</th>
+                    <th>Durum</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboard-body">
+                  <tr>
+                    <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                      Henüz bağlı öğrenci yok veya sınav başlatılmadı.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side Panel: Network & Connected Students -->
+        <div>
+          <!-- Network IPs -->
+          <div class="panel-card">
+            <div class="panel-header" style="background: linear-gradient(135deg, var(--teal-brand), #008072);">
+              <span>🌐</span> Ağ Bağlantı Adresi (Wi-Fi / LAN)
+            </div>
+            <div class="panel-body">
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                Öğrencilerin tarayıcılarından gireceği web adresi:
+              </p>
+              <div id="ip-list-container">
+                <div class="ip-info-box">Yükleniyor...</div>
+              </div>
+              <div style="text-align: center; margin-top: 0.5rem;">
+                <img id="qr-code-img" class="qr-code-img" style="display: none;" alt="QR Code">
+                <span style="font-size: 0.75rem; color: var(--text-muted);">Öğrenciler QR kodu okutabilir</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Connected Students List -->
+          <div class="panel-card">
+            <div class="panel-header" style="background: linear-gradient(135deg, var(--primary-orange), #d97107); justify-content: space-between;">
+              <span>👥 Bağlı Öğrenciler</span>
+              <span id="connected-count-badge" class="detail-tag" style="background: #fff; color: var(--primary-orange);">0 Öğrenci</span>
+            </div>
+            <div class="panel-body" style="padding: 0.5rem 0;">
+              <ul id="connected-students-list" class="student-list">
+                <li style="padding: 1rem; text-align: center; color: var(--text-muted);">
+                  Öğrenci bekleniyor...
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 3: Student Waiting Screen -->
+    <section id="view-student-waiting" class="view-section">
+      <div style="max-width: 600px; margin: 3rem auto; text-align: center;">
+        <div class="panel-card">
+          <div class="panel-header" style="background: linear-gradient(135deg, var(--teal-brand), #008072); justify-content: center;">
+            <span>🟢</span> Öğretmen Sunucusuna Bağlanıldı
+          </div>
+          <div class="panel-body" style="padding: 2.5rem 1.5rem;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">⏳</div>
+            <h2 style="font-family: var(--font-heading); font-size: 1.5rem; margin-bottom: 0.5rem; color: #2d3748;">
+              Sınavın Başlaması Bekleniyor...
+            </h2>
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
+              Öğretmeniz metni ve süreyi seçtikten sonra başlat butonuna tıkladığında ekranda 5'ten geriye sayım başlayacaktır.
+            </p>
+            <div class="ip-info-box" style="display: inline-block; padding: 0.6rem 1.5rem;">
+              Seçilen Metin: <strong id="student-current-exam-title">Metin 1</strong> | 
+              Süre: <strong id="student-current-exam-time">180 saniye</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: Fullscreen Typing Exam Window (BIZZAT M58 BİLİŞİM HTML structure) -->
+    <section id="view-typing-exam" class="view-section">
+      <div class="modal-dialog-katip">
+        <div class="modal-content-katip">
+          <div class="modal-body-katip">
+            <div class="katip-layout-row">
+              
+              <!-- Top Left Timer Badge -->
+              <div class="katip-timer-col">
+                <div class="kalansurebox">
+                  <span class="badge-bg-dark">Süre : <span id="exam-timer-display">178</span></span>
+                </div>
+              </div>
+
+              <!-- Main Middle Typing Container -->
+              <div class="katip-center-col">
+                <div class="badge-vertical-container">
+                  <span class="badge-vertical-teal">UYGULAMA METNİ</span>
+                </div>
+                <div class="katip-textareas-container">
+                  <!-- Upper Box: Yazılacak Metin (textarea readonly) -->
+                  <div class="katip-upper-box">
+                    <textarea 
+                      autocomplete="off" 
+                      autocorrect="off" 
+                      autocapitalize="off" 
+                      spellcheck="false" 
+                      id="yazialani-sinavmodu5" 
+                      disabled 
+                      readonly 
+                      class="unselectable yazilacak-metin"></textarea>
+                  </div>
+
+                  <!-- Lower Box: Yazılan Metin (textarea editable) -->
+                  <div class="katip-lower-box">
+                    <textarea 
+                      autocomplete="off" 
+                      autocorrect="off" 
+                      autocapitalize="off" 
+                      spellcheck="false" 
+                      id="yazilan-metin-sinavmodu5" 
+                      class="yazilan-metin" 
+                      placeholder="Yazı alanı"
+                      oninput="handleTypingInput(this)"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Top Right Close X Button -->
+              <div class="katip-close-col">
+                <div class="btn-katip-close" onclick="exitTypingExam()" role="button" title="Kapat">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#e53e3e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: M58 BİLİŞİM Results Screen -->
+    <section id="view-results-screen" class="view-section">
+      <div class="results-hero-title">Hızlı Ol, Farkını Göster!</div>
+
+      <!-- Card 1: Personal Results Card (Teacher or Student) -->
+      <div class="results-card-main">
+        <!-- Card Header -->
+        <div class="results-card-header">
+          <div id="results-username-tag" class="results-user-badge">
+            <span>👤</span> <span id="res-user-name">Misafir-5843470</span>
+          </div>
+          <div id="res-status-badge" class="detail-tag" style="font-size: 1rem; padding: 0.4rem 1rem; border-radius: 20px; font-weight: 800; background: #38a169; color: #fff;">
+            BAŞARILI ✅
+          </div>
+          <div class="results-finished-label">Sınav Sona Erdi!</div>
+        </div>
+
+        <!-- Body Grid -->
+        <div class="results-body-grid">
+          
+          <!-- Left Side: Çalışma Detayları -->
+          <div class="details-box">
+            <div class="details-box-header">Çalışma Detayları</div>
+            <table class="metrics-table">
+              <tbody>
+                <tr>
+                  <td class="label-td">Dakika Başına Kelime</td>
+                  <td id="res-dkp" class="val-td val-green">25</td>
+                </tr>
+                <tr>
+                  <td class="label-td">Doğru Yazılan Kelime</td>
+                  <td id="res-correct" class="val-td val-green">74</td>
+                </tr>
+                <tr>
+                  <td class="label-td">Yanlış Yazılan Kelime</td>
+                  <td id="res-wrong" class="val-td val-green">8</td>
+                </tr>
+                <tr>
+                  <td class="label-td">Atlanan Kelime Sayısı</td>
+                  <td id="res-skipped" class="val-td val-green">0</td>
+                </tr>
+                <tr>
+                  <td class="label-td">Toplam Yazılan Kelime</td>
+                  <td id="res-total" class="val-td val-green">82</td>
+                </tr>
+                <tr>
+                  <td class="label-td">Hata Oranı</td>
+                  <td id="res-error-rate" class="val-td val-green">9.76</td>
+                </tr>
+                <tr>
+                  <td class="label-td">
+                    Tuş Vuruşları
+                    <div style="font-size: 0.7rem; font-weight: normal;"><span class="val-red">Yanlış</span> / <span class="val-green">Doğru</span></div>
+                  </td>
+                  <td id="res-keystrokes" class="val-td val-green">
+                    543
+                    <div style="font-size: 0.75rem; font-weight: bold;"><span class="val-red" id="res-ks-wrong">56</span> / <span class="val-green" id="res-ks-correct">487</span></div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="label-td">Yarışma Puanları</td>
+                  <td id="res-score" class="val-td val-green">74</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Right Side: Metin Detayları -->
+          <div class="details-box" style="display: flex; flex-direction: column;">
+            <div class="details-box-header">Metin Detayları</div>
+            <!-- Full text with red highlighted wrong words -->
+            <div id="results-text-details" class="wrong-words-box">
+              <!-- Evaluated text with red highlights renders here -->
+            </div>
+            <!-- Bottom wrong words text summary & copy button -->
+            <div style="padding: 0.75rem 1rem; border-top: 1px solid #edf2f7; display: flex; align-items: flex-end; justify-content: space-between;">
+              <div>
+                <div style="font-weight: 700; font-size: 0.85rem; color: #2d3748;">Yanlış kelimeler :</div>
+                <div id="results-wrong-list-summary" style="color: #e53e3e; font-size: 0.8rem; font-weight: 600; margin-top: 2px;">
+                  -
+                </div>
+              </div>
+              <button class="btn-option" style="font-size: 0.8rem; padding: 0.35rem 0.85rem; background: #5d70e2; color: #fff; border: none; border-radius: 4px;" onclick="copyWrongWords()">Kopyala</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Footer Badges -->
+        <div class="results-footer-tags">
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;">
+            <span style="font-size: 0.8rem; font-weight: 700; color: #4a5568;">Yarışma Detayları :</span>
+            <span class="detail-tag">2025 - Katiplik Uygulama Metinleri</span>
+            <span id="res-tag-imla" class="detail-tag">İmlasız</span>
+            <span id="res-tag-sure" class="detail-tag">3:00</span>
+            <span id="res-tag-title" class="detail-tag">Suç Toplumda Oluşan Düzenin De...</span>
+          </div>
+          <div style="font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem; color: var(--primary-orange);">
+            M58 <span style="color: var(--primary-blue);">BİLİŞİM</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Card 2: TEACHER ONLY - Class Students Results Card (Positioned directly under Teacher's personal card) -->
+      <div id="teacher-class-results-card" class="results-card-main" style="margin-top: 1.5rem; display: none;">
+        <div class="results-card-header" style="background: #ffffff; border-bottom: 2px solid #00a896;">
+          <div style="font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem; color: #2d3748; display: flex; align-items: flex-end; gap: 0.5rem;">
+            <span>🏆</span> TÜM SINIF ÖĞRENCİ SONUÇLARI & SIRALAMASI
+          </div>
+          <button class="btn-option" style="background: #3586c6; color: #fff; border: none; font-size: 0.85rem; padding: 0.4rem 0.9rem;" onclick="exportLeaderboardCSV()">
+            📥 Excel / CSV İndir
+          </button>
+        </div>
+        <div style="padding: 1rem; overflow-x: auto; background: #ffffff;">
+          <table class="leaderboard-table" style="margin: 0; width: 100%;">
+            <thead>
+              <tr>
+                <th>Sıra</th>
+                <th>Öğrenci Adı</th>
+                <th>DKP (Kelime/Dk)</th>
+                <th>Doğru</th>
+                <th>Yanlış</th>
+                <th>Toplam</th>
+                <th>Hata Oranı</th>
+                <th>Tuş Vuruşu (Y/D)</th>
+                <th>Puan</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-results-class-body">
+              <tr>
+                <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                  Henüz bağlı öğrenci yok veya sonuçlar yükleniyor...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <button class="btn-home-return" onclick="returnToHome()">Anasayfaya Dön ↩</button>
+    </section>
+
+    <!-- VIEW 6: Bireysel Çalışma Panel (Standalone User Setup) -->
+    <section id="view-standalone-dashboard" class="view-section">
+      <div style="max-width: 800px; margin: 1.5rem auto;">
+        <div class="panel-card">
+          <div class="panel-header" style="background: linear-gradient(135deg, var(--primary-blue), #2b6cb0); justify-content: space-between;">
+            <span>⌨️ Bireysel Klavye Çalışması ve Mülakat Pratiği</span>
+            <button class="btn-option" style="color: #fff; background: rgba(255,255,255,0.25); border: none; padding: 0.35rem 0.85rem;" onclick="showView('view-role-selector')">
+              ↩ Ana Sayfaya Dön
+            </button>
+          </div>
+          <div class="panel-body">
+            <div class="setup-form-grid">
+              <!-- Ana Metin Grubu -->
+              <div class="form-group">
+                <label class="form-label">Ana Metin Grubu :</label>
+                <select class="form-select" disabled>
+                  <option>Zabıt Katipliği Metinleri (2025)</option>
+                </select>
+              </div>
+
+              <!-- Metin Seç -->
+              <div class="form-group">
+                <label class="form-label">Metin Seç :</label>
+                <select id="standalone-text-select" class="form-select" onchange="onStandaloneConfigChange()">
+                  <!-- Options populated via JS -->
+                </select>
+              </div>
+            </div>
+
+            <!-- Custom Text Area (If custom text selected) -->
+            <div id="standalone-custom-text-wrapper" class="form-group" style="display: none;">
+              <label class="form-label">Özel Metin İçeriği :</label>
+              <textarea id="standalone-custom-text-input" class="form-textarea" rows="4" placeholder="Metninizi buraya yapıştırın..."></textarea>
+            </div>
+
+            <div class="setup-form-grid" style="margin-top: 0.5rem;">
+              <!-- İmla Kuralı Seç -->
+              <div class="form-group">
+                <label class="form-label">İmla Kuralı Seç :</label>
+                <div class="option-buttons-group">
+                  <button type="button" id="btn-standalone-imla-imlali" class="btn-option" onclick="setStandaloneImlaMode('imlali')">İmlalı</button>
+                  <button type="button" id="btn-standalone-imla-imlasiz" class="btn-option active" onclick="setStandaloneImlaMode('imlasiz')">İmlasız</button>
+                  <button type="button" id="btn-standalone-imla-ozel" class="btn-option" onclick="setStandaloneImlaMode('ozel')">Özel</button>
+                </div>
+              </div>
+
+              <!-- Süre Seç -->
+              <div class="form-group">
+                <label class="form-label">Süre Seç :</label>
+                <div class="option-buttons-group">
+                  <button type="button" class="btn-option btn-standalone-duration" data-sec="60" onclick="setStandaloneDuration(60)">1:00</button>
+                  <button type="button" class="btn-option btn-standalone-duration" data-sec="120" onclick="setStandaloneDuration(120)">2:00</button>
+                  <button type="button" class="btn-option btn-standalone-duration active" data-sec="180" onclick="setStandaloneDuration(180)">3:00</button>
+                  <button type="button" class="btn-option btn-standalone-duration" data-sec="240" onclick="setStandaloneDuration(240)">4:00</button>
+                  <button type="button" class="btn-option btn-standalone-duration" data-sec="300" onclick="setStandaloneDuration(300)">5:00</button>
+                  <button type="button" class="btn-option btn-standalone-duration" data-sec="600" onclick="setStandaloneDuration(600)">10:00</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Start Button -->
+            <button class="btn-start-exam" onclick="startStandaloneExam()">
+              🚀 BİREYSEL ÇALIŞMAYI BAŞLAT ▶
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

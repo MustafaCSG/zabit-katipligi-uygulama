@@ -1,0 +1,1008 @@
+var baslik,baslamasayimi, kalansaniye, bitissayimi, onaygerisayimi, isteksayimi, oyuntimer, oyunbaslamasayimi,oyunbaslamasayimi1,suresizsayimi,bestengerisay,bestengerisay1,calisma_token;
+var hataDenetimi = 0;
+var satiratlama =0;
+var yanlislar="";
+var sinavmodsonuc=[];
+var kelimeIsaretleyici = 0;
+var dtv = 0;
+var ytv = 0;
+var dyks = 0;
+var yyks = 0;
+var oncekisatir = 60;
+var hangisatir = 0;
+var BOSLUKTUSU = 32;
+const audio = document.querySelector("audio");
+var kcalismaayarlari = JSON.parse(localStorage.getItem('kcalismaayarlari'));
+if(kcalismaayarlari){
+	$('#isaretbilgisi').val(kcalismaayarlari.isaretbilgisi).trigger('change');
+	$('#renkayar').val(kcalismaayarlari.renkayar);
+	$('#kullaniciayar').prop('checked',kcalismaayarlari.kullaniciayar);
+	$('#sureayar').prop('checked',kcalismaayarlari.sureayar);
+	$('#yazilankelime').prop('checked',kcalismaayarlari.yazilankelime);	
+	$('#tamekran').prop('checked',kcalismaayarlari.tamekran);
+	$('#fontSelector').val(kcalismaayarlari.fontSelector).trigger('change');
+	$('#klavyesesayari').prop('checked',kcalismaayarlari.klavyesesayari);
+	$('#yazilanlarigosterayari').prop('checked',kcalismaayarlari.yazilanlarigosterayari);
+}
+function kcalismaayarlarisifirla(){
+	$('#isaretbilgisi').val("").trigger('change');
+	$('#fontSelector').val("Roboto").trigger('change');
+	$('#renkayar').val("#e7e7e7");
+	$('#kullaniciayar').prop('checked',true);
+	$('#sureayar').prop('checked',true);
+	$('#yazilankelime').prop('checked',true);	
+	$('#tamekran').prop('checked',false);
+	
+	$('#klavyesesayari').prop('checked',false);
+	$('#yazilanlarigosterayari').prop('checked',false);
+}
+function kcalismaayarlarikaydet(){
+	localStorage.setItem('kcalismaayarlari', JSON.stringify({
+		isaretbilgisi:$("#isaretbilgisi option:selected").val(),
+		fontSelector:$("#fontSelector option:selected").val(),
+		renkayar:$("#renkayar").val(),
+		kullaniciayar:$("#kullaniciayar").prop('checked'),
+		sureayar:$("#sureayar").prop('checked'),
+		yazilankelime:$("#yazilankelime").prop('checked'),		
+		klavyesesayari:$("#klavyesesayari").prop('checked'),		
+		yazilanlarigosterayari:$("#yazilanlarigosterayari").prop('checked'),		
+		hataizni:$("#hataizni").prop('checked'),
+		tamekran:$("#tamekran").prop('checked')
+	}));
+	$('#fklavyeayarmodal').modal("hide");
+}
+ function fontfamilyDegistir(yeniFont) {
+
+    $('.yazilacak-metin').css('font-family', yeniFont);
+	if(yeniFont=="Times New Roman"){
+	
+	$('.yazilacak-metin').css('font-size', "18.5px");
+	}
+	else if (yeniFont=="Georgia"){
+		$('.yazilacak-metin').css('font-size', "16px");
+	}
+	else{
+	$('.yazilacak-metin').css('font-size', "13pt");
+	}
+  }
+function metingetir(e) {
+	$(e).closest(".kapsayici").find(".metinsecimi").val("");
+	$(e).closest(".kapsayici").find(".metinsecimi option").addClass("d-none");
+	for (var i = 0; i < $(e).closest(".kapsayici").find(".metinsecimi option").length; i += 1) {
+		if ($($(e).closest(".kapsayici").find(".metinsecimi option")[i]).attr("data-grupid") == $(e).val()) {
+			$($(e).closest(".kapsayici").find(".metinsecimi option")[i]).removeClass("d-none");
+		}
+	};
+	$($(e).closest(".kapsayici").find(".metinsecimi")).select2("destroy");
+	$($(e).closest(".kapsayici").find(".metinsecimi")).val($($(e).closest(".kapsayici").find(".metinsecimi option[data-grupid='" + $(e).val() +"']")).val());
+	$($(e).closest(".kapsayici").find(".metinsecimi")).select2({
+		templateResult: function(state) {
+			let $opt = $(state.element);
+			if ($opt.hasClass("d-none")) {
+				return null;
+			}
+			return state.text;
+		}
+	});
+}
+var tamekran, sinavmodu, ses, imlabilgisi, surebilgisi, saniyebilgisi, metinbilgisi;
+var calisma="";
+var yanliskelimeler=[];
+function modalgizle(id){
+	$( ".modal" ).each( function(){
+		if($(this).attr("id")!=id){
+			$(this).modal("hide");
+		}
+	})
+	$("#yazialani-varsayilan").removeClass("kutulu").removeClass("isaretsiz");
+	$("#yazialani-varsayilan").addClass($('#isaretbilgisi').val());
+	$(".arkaplan").css("background-color",$('#renkayar').val());
+	$(".skorbilgisi").toggle($('#kullaniciayar').prop('checked'));
+	$(".kalansurebox").toggle($('#sureayar').prop('checked'));
+	$(".yazilankelimebox").toggle($('#yazilankelime').prop('checked'));
+}
+function kmusinavbasla(e, a) {
+	sinavmodsonuc=[];
+	yanliskelimeler=[];
+	ses = $(e).closest(".kapsayici").find(".sesmodu").is(':checked');
+	tamekran = $(e).closest(".kapsayici").find(".ekranmodu").is(':checked');
+	sinavmodu = $(e).closest(".kapsayici").find(".sinavmodusecinmi").val();				
+	baslik = $(e).closest(".kapsayici").find(".card-header").text().trim();					
+	imlabilgisi = $(e).closest(".kapsayici").find(".imlabilgisi:checked").val();
+	surebilgisi = $(e).closest(".kapsayici").find(".surebilgisi:checked").val();
+	saniyebilgisi = $(e).closest(".kapsayici").find(".surebilgisi:checked").attr("data-sure");
+	metinbilgisi = $(e).closest(".kapsayici").find(".metinsecimi").val();
+	metingrububilgisi="";
+	$("#yazialani-"+sinavmodu).removeClass("highlight"); 
+	//$("#yazialani-"+sinavmodu).closest( "div" ).addClass("h-50"); 
+	if($(e).closest(".kapsayici").find(".metingrubu").length){
+		metingrububilgisi = $(e).closest(".kapsayici").find(".metingrubu").select2('data')[0].text;
+	}
+	$.ajax({
+		url: "/duello/metingetir_yeni.php",
+		type: 'GET',
+		dataType: 'json',
+		data:{
+			aksiyon:"tekmetingetir",
+		Id:metinbilgisi},
+		success: function (gelenveri) {
+			metinbilgisi=gelenveri.mesaj;
+			calisma_token=gelenveri.calisma_token;
+			$("#yazilan-metin-sinavmodu2").removeClass("bg-white").addClass("bg-turkuaz");
+			$("#yazilan-metin-sinavmodu4").removeClass("bg-white").addClass("bg-turkuaz");
+			//var htmll2='&nbsp&nbsp&nbsp&nbsp';
+			var htmll2='';
+			var aktarma = metinbilgisi;
+			var saniyekontrol=saniyebilgisi/60;
+			if(surebilgisi=="suresiz"){
+				saniyekontrol=15;
+			}
+			var eklenecek = Math.ceil((varsayilankarakter * saniyekontrol) / metinbilgisi.length);
+			for(var i=0;i<eklenecek;i++){
+				metinbilgisi +=" " + aktarma;
+			}
+			textt = metinbilgisi;
+			if(imlabilgisi=="imlasiz"){
+				textt=imlasiz(textt).trim();
+			}
+			if(sinavmodu=="varsayilan")
+			{
+				//textt=imlasiz(textt).trim();
+				kelimeListesi = textt.split(' ');	
+				for(var i = 0; i < kelimeListesi.length; i++)
+				{
+					//htmll2+="<span z='"+i+"'>"+kelimeListesi[i].replace(/\n\n\r?/g, '<br><br>&nbsp&nbsp&nbsp&nbsp')+"</span> "  
+					htmll2+="<span z='"+i+"'>"+kelimeListesi[i]+"</span> "  
+				} 
+				$("#yazialani-"+sinavmodu).html(htmll2);
+				$("#yazialani-"+sinavmodu+" span").removeClass("golge");
+				$("#yazialani-"+sinavmodu+" span:first").addClass("golge");
+				if(imlabilgisi!="imlali"){
+					kelimeListesi=imlasiz(textt).trim().split(' ');
+				}
+				} else{
+				$("#yazialani-"+sinavmodu).val(textt);
+			}
+			sayacsifirla();
+			var metingrubu=metingrububilgisi;
+			$(".sinavmetingrubu").html(metingrububilgisi);
+			$(".sinavmetni").html(metinbilgisi.slice(0,30)+"..");
+			$('.kalansure').html(surebilgisi);
+			$('.kalansaniye').html(saniyebilgisi);
+			$(".kalansurebox").addClass("d-none");
+			/*
+				if (tamekran == true) {			
+				var full_screen_element = document.fullscreenElement;
+				if(full_screen_element === null){
+				var element = document.querySelector("body");
+				element.requestFullscreen();
+				}
+				};
+			*/
+			if(surebilgisi=="suresiz"){
+				suresizsaniye=0;
+				$(".suresizbitirbuton").addClass("d-none");
+				$(".oyuniptalbuton").removeClass("d-none");
+				if(sinavmodu=="sinavmodu5"){
+					$("#gerisayimmodal").modal("show");	
+				}
+				bestengerisay = setInterval(function(){
+					if(gerisayimsaniye <= 1){
+						$("#yazilan-metin-sinavmodu2").addClass("bg-white").removeClass("bg-turkuaz");
+						$("#yazilan-metin-sinavmodu4").addClass("bg-white").removeClass("bg-turkuaz");
+						$(".suresizbitirbuton").removeClass("d-none");
+						$(".oyuniptalbuton").addClass("d-none");  
+						$(".Sayacbox").addClass("d-none");  						
+						$(".kalansurebox>.vsTime>p").text("Geçen Süre :");
+						$(".modal.show .yazilan-metin").removeAttr('disabled');
+						$(".kalansurebox").removeClass("d-none");
+						$(".modal.show .yazilan-metin").focus();
+						if ($("#klavyesesayari").prop('checked') == true) {
+							audio.src="/duello/media/klavye1.mp3"; 
+							audio.load();
+							audio.loop = true;
+							audio.currentTime = 0;
+							audio.play();
+						}
+						modalgizle(sinavmodu);
+						$("#"+sinavmodu).modal("show");	
+						suresizsayimi = setInterval(function(){ 
+							++suresizsaniye;
+							saniyebilgisi=suresizsaniye;
+							$(".kalansure").text(pad(parseInt(suresizsaniye/60,10))+":"+pad(suresizsaniye%60));
+							$('.kalansaniye').html(suresizsaniye);
+						}, 1000);
+						clearInterval(bestengerisay);
+						} else {
+						Sayac.fadeOut(100, function() {
+							Sayac.text(gerisayimsaniye);
+							Sayac.fadeIn(500);
+						});
+					}
+					gerisayimsaniye -= 1;  
+				}, 1000);
+				if(sinavmodu!="sinavmodu5"){
+					$("#"+sinavmodu).modal("show");
+				}
+			}
+			else{
+				$(".suresizbitirbuton").addClass("d-none");
+				$(".oyuniptalbuton").removeClass("d-none");
+				$(".kalansurebox>.vsTime>p").text("Kalan Süre :");
+				$(".kalansure").text(surebilgisi);
+				$('.kalansaniye').html(saniyebilgisi);
+				if(sinavmodu!="sinavmodu5"){
+					oyunbaslamasayimi = setInterval(function() {
+						oyunbaslamagerisayimi(surebilgisi, saniyebilgisi);
+					}, 1000);
+					$("#"+sinavmodu).modal("show");
+				}
+			}
+			modalgizle(sinavmodu);
+			if(sinavmodu=="sinavmodu5"&&surebilgisi!="suresiz"){
+				$("#gerisayimmodal").modal("show");		
+				if($("#tamekran").prop('checked')){
+					var full_screen_element = document.fullscreenElement;
+					if(full_screen_element === null){
+						var element = document.querySelector("body");
+						element.requestFullscreen();
+					}
+				}
+				bestengerisay = setInterval(function(){
+					if(gerisayimsaniye <= 1){  
+						$("#yazilan-metin-sinavmodu2").addClass("bg-white").removeClass("bg-turkuaz");
+						$("#yazilan-metin-sinavmodu4").addClass("bg-white").removeClass("bg-turkuaz");
+						clearInterval(bestengerisay);
+						modalgizle(sinavmodu);
+						$("#"+sinavmodu).modal("show");	
+						oyunbasladi(surebilgisi, saniyebilgisi);
+						}else {
+						Sayac.fadeOut(100, function() {
+							Sayac.text(gerisayimsaniye);
+							Sayac.fadeIn(500);
+						});
+					}
+					gerisayimsaniye -= 1;  
+				}, 1000);
+			}
+			$(".yazilan-metin").removeClass("yazdiklarimigizle");
+			if ($("#yazilanlarigosterayari").prop('checked')) {
+				$("#"+sinavmodu).find(".yazilan-metin").addClass("yazdiklarimigizle");
+			}
+		},
+		error: function (hata) {
+		}
+	});
+	//oyunbaslamasayimi = setInterval(function (){ oyunbaslamagerisayimi(data); }, 1000);
+}
+String.prototype.shuffle = function () {
+	var a = this.split(" "),
+	n = a.length;
+	for(var i = n - 1; i > 0; i--) {
+		var j = Math.floor(Math.random() * (i + 1));
+		var tmp = a[i];
+		a[i] = a[j];
+		a[j] = tmp;
+	}
+	return a.join(" ");
+}
+var varsayilankarakter = 700; 
+function pad ( val ) { return val > 9 ? val : "0" + val; }
+$('.modal').on('hidden.bs.modal', function(e) {
+	if($(this).attr("id")!="gerisayimmodal"){
+		sayacsifirla();
+		if (document.fullscreenElement) {
+			document.exitFullscreen();
+		} 
+	}  
+	if(surebilgisi=="suresiz"){
+		//oyunbitti();
+	}
+});
+function oyunbasladi(sure, saniye , tip,tcalismaid) {
+	if ($("#klavyesesayari").prop('checked') == true) {
+		audio.src="/duello/media/klavye1.mp3"; 
+		audio.load();
+		audio.loop = true;
+		audio.currentTime = 0;
+		audio.play();
+	}
+	
+	$("#yazilan-metin-sinavmodu2").addClass("bg-white").removeClass("bg-turkuaz");
+	$("#yazilan-metin-sinavmodu4").addClass("bg-white").removeClass("bg-turkuaz");
+	$('.yazilan-metin').removeAttr('disabled');
+	$(".kalansurebox").removeClass("d-none");
+	var timer2 = sure;
+	kalansaniye = saniye;
+	oyuntimer = setInterval(function() {
+		var timer = timer2.split(':');
+		//by parsing integer, I avoid all extra string processing
+		var minutes = parseInt(timer[0], 10);
+		var seconds = parseInt(timer[1], 10);
+		--seconds;
+		minutes = (seconds < 0) ? --minutes : minutes;
+		seconds = (seconds < 0) ? 59 : seconds;
+		seconds = (seconds < 10) ? '0' + seconds : seconds;
+		//minutes = (minutes < 10) ?  minutes : minutes;
+		if (minutes < 0) {
+			clearInterval(oyuntimer);
+			oyunbitti(tip,tcalismaid);
+			} else {
+			kalansaniye--; 
+			// $('.kalansure').css("color", "white");
+			$('.kalansure').html(minutes + ':' + seconds);
+			$('.kalansaniye').html(kalansaniye);
+			if (kalansaniye < 10) {
+				//$('.kalansure').css("color", "red"); 
+			}
+			timer2 = minutes + ':' + seconds;
+		}
+	}, 1000);
+}
+var Sayac = $(".Sayac");
+var gerisayimsaniye = 5;
+var suresizsaniye = 0;
+function oyunbaslamagerisayimi(dk, saniye ,tip,tcalismaid) {						
+	if (gerisayimsaniye > 1) {
+		gerisayimsaniye--;
+		Sayac.fadeOut(100, function() {
+			Sayac.text(gerisayimsaniye);
+			Sayac.fadeIn(500);
+		});
+		} else {
+		clearInterval(oyunbaslamasayimi);
+		clearInterval(oyunbaslamasayimi1);
+		$(".Sayacbox").addClass("d-none");  
+		oyunbasladi(dk, saniye ,tip,tcalismaid);
+		$(".modal.show .yazilan-metin").focus();
+	}
+}
+$('#skor-ekrani1').on('shown.bs.modal', function(e) {
+	document.querySelector('.metinsonucu').scrollTop =0;
+});
+$('.tumunugizle').click(function(){
+	$('.tumu').toggle();
+});
+$('.sureyigizle').click(function(){
+	$('.surebilgisi').toggle();
+});
+$('.toplamkelimeyigizle').click(function(){
+	$('.toplambilgisi').toggle();
+});	
+$('.modal').on('shown.bs.modal', function (e) {
+	if($(this).attr("id")=="sinavmodu5"){
+		$(".modal.show .yazilan-metin").removeAttr('disabled');
+		$(".modal.show .yazilan-metin").focus();
+	}
+	if ($('.modal.show .yazilacak-metin').length) {
+		document.querySelector('.modal.show .yazilacak-metin').scrollTop=0;
+		if($("#tamekran").prop('checked')){
+			var full_screen_element = document.fullscreenElement;
+			if(full_screen_element === null){
+				$('.modal.show').get(0).requestFullscreen();
+			}
+		}
+	}
+	$(".fullbtn").show();
+	$('.yazilacak-metin').bind("cut copy paste",function(e) {
+		e.preventDefault();
+	});
+	$('.yazilan-metin').bind("cut copy paste",function(e) {
+			e.preventDefault();
+		});
+})
+	$('.yazilacak-metin').bind("cut copy paste",function(e) {
+		e.preventDefault();
+	});
+	$('.yazilan-metin').bind("cut copy paste",function(e) {
+			e.preventDefault();
+		});
+function oyunbitti(tip,tcalismaid) {	
+	$("#yazilan-metin-sinavmodu2").removeClass("bg-white").addClass("bg-turkuaz");
+	$("#yazilan-metin-sinavmodu4").removeClass("bg-white").addClass("bg-turkuaz");
+	if (sinavmodu == true) {
+		dy_hesapla();
+	}
+	var tyk = dyks + yyks;
+	var benhataorani = (100 / tyk) * yyks;
+	var bendakbasikelime = Math.round((dyks / (saniyebilgisi / 60)));
+	var bentoplamvurus = dtv + ytv;
+	var benpuan = Math.round(dyks);
+	if (tyk <= 0)
+	benhataorani = 0;
+	var html  = '      <ul class="p-0 m-0">                                                                                                                                           '
+	html += '         <li>                                                                                                                                        '
+	html += '            <div class="minw80">                                                                                                                     '
+	html += '               <div class="matchdesc">Dakika Başına Kelime <img class="d-none" id="dakbasikelimestar" src="/duello/img/star2.png" alt=""> </div>             '
+	html += '               <div class="opponentScore">' + bendakbasikelime + '</div>                                                                                                    '
+	html += '            </div>                                                                                                                                   '
+	html += '         </li>                                                                                                                                       '
+	html += '         <li>                                                                                                                                        '
+	html += '            <div class="minw80">                                                                                                                     '
+	html += '               <div class="matchdesc"> <img class="d-none" id="dogrukelimestar" src="/duello/img/star1.png" alt="">Doğru Yazılan Kelime </div>               '
+	html += '               <div class="opponentScore">' + dyks + '</div>                                                                                                    '
+	html += '            </div>                                                                                                                                   '
+	html += '         </li>                                                                                                                                       '
+	html += '         <li>                                                                                                                                        '
+	html += '            <div class="minw80">                                                                                                                     '
+	html += '               <div class="matchdesc"> <img class="d-none" id="yanlisstar" src="/duello/img/star2.png" alt="">Yanlış Yazılan Kelime </div>                   '
+	html += '               <div class="opponentScore" id="oyanlis">' + yyks + '</div>                                                                                       '
+	html += '            </div>                                                                                                                                   '
+	html += '         </li>                                                                                                                                       '
+	html += '         <li>                                                                                                                                        '
+	html += '            <div class="minw80">                                                                                                                     '
+	html += '               <div class="matchdesc"> Toplam Yazılan Kelime<img class="d-none" id="toplamstar" src="/duello/img/star1.png" alt=""> </div>                   '
+	html += '               <div class="opponentScore" id="otoplam">' + tyk + '</div>                                                                                       '
+	html += '            </div>                                                                                                                                   '
+	html += '         </li>                                                                                                                                       '
+	html += '         <li>                                                                                                                                        '
+	html += '            <div class="minw80">                                                                                                                     '
+	html += '               <div class="matchdesc"> Hata Oranı <img id="hataoranistar" src="/duello/img/star1.png" alt="" class="d-none"></div>                           '
+	html += '               <div class="opponentScore" id="ohataorani">' + benhataorani.toFixed(2) + '</div>                                                                                    '
+	html += '            </div>                                                                                                                                   '
+	html += '         </li>                                                                                                                                       '
+	html += '         <li>                                                                                                                                        '
+	html += '            <div class="minw80">                                                                                                                     '
+	html += '               <div class="matchdesc flexColum">                                                                                                     '
+	html += '                  Tuş Vuruşları <img id="tusvurusstar" src="/duello/img/star1.png" alt="" class="d-none">                                                    '
+	html += '                  <div class="keystroke">Yanlış <span>/</span> <span class="text-success">Doğru</span></div>                                         '
+	html += '               </div>                                                                                                                                '
+	html += '               <div class="opponentScore flexColum" style="display: block;margin-right: -7px">                                                       '
+	html += '                  ' + bentoplamvurus + '                                                                                                                                  '
+	html += '                  <div class="keystroke">' + ytv + ' <span>/</span> <span class="text-success">' + dtv + '</span></div>                                                  '
+	html += '               </div>                                                                                                                                '
+	html += '            </div>                                                                                                                                   '
+	html += '         </li>                                                                                                                                       '
+	html += '         <li>                                                                                                                                        '
+	html += '            <div class="minw80">                                                                                                                     '
+	html += '               <div class="matchdesc"> Yarışma Puanları <img id="yarismapuanistar" src="/duello/img/star1.png" alt="" class="d-none"></div>                  '
+	html += '               <div class="opponentScore" id="opuan">' + benpuan + '</div>                                                                                         '
+	html += '            </div>                                                                                                                                   '
+	html += '         </li>                                                                                                                                       '
+	html += '      </ul>                                                                                                                                          '
+	sinavmodsonuc=sinavmodsonuc.join(' ');
+	$(".metinsonucu").html(sinavmodsonuc);	
+	yanlislar=""; 
+	yanliskelimeler.forEach(function(item, index) {
+		yanlislar+=item+' '; 
+	});
+	var satiratlamadurum="Yok"
+	if(satiratlama>0){
+		satiratlamadurum="<span class='text-danger'>Var</span>";
+	}
+	var data={
+		calisma_token:calisma_token,
+	yazilan_metin:$(".modal.show .yazilan-metin").val(),saniyebilgisi:saniyebilgisi,baslik:baslik,dogru:dyks,yanlis:yyks,dtv:dtv,ytv:ytv,yarisma_puani:benpuan,sure:surebilgisi,imla:imlabilgisi,metin:metinbilgisi.slice(0, 40)+"..."};
+	$(".yarismadetaylari").html('Yarışma Detayları : <span class="badge bg-primary text-capitalize me-1 d-none">Satır atlama : '+satiratlamadurum+'</span><span class="badge bg-primary text-capitalize me-1">'+metingrububilgisi+'</span><span class="badge bg-primary text-capitalize me-1">'+imlabilgisi+'</span><span class="badge bg-primary text-capitalize me-1">'+surebilgisi+'</span><span class="badge bg-primary text-capitalize">'+metinbilgisi.slice(0, 30)+'...</span>');
+	$(".sonucyanliskelimeler").html(yanlislar);
+	$(".sonuclar1").html(html);
+	modalgizle();
+	$("#skor-ekrani1").modal("show");
+	if(baslik=="Kendi Metninde Yaz"){
+		return false;
+	}
+	$.ajax({
+		url: 'sonuckaydet.php',
+		type: 'POST',
+		dataType: 'json',
+		data:data,
+		success: function (gelenveri) {
+			if(gelenveri.durum==0){					
+				$("#skor-ekrani1").modal("show");
+			}
+			else if(gelenveri.durum==2){
+				Toast.fire({
+					icon: 'error',
+					title: gelenveri.mesaj
+				})
+			}
+			else{
+				$("#rekormodal").modal("show")
+			}
+		},
+		error: function (hata) {
+		}
+	});
+	surebilgisi="";
+	sayacsifirla();
+}
+var klavyemetni,klavyetipi;
+$('body').on('blur keydown', '.modal.show.sinavekrani', function(e) {
+	if(e.key=="F5"){
+		e.preventDefault();
+		sayacsifirla();
+		$(".Sayacbox").addClass("d-none");
+		if(surebilgisi=="suresiz"){
+			suresizsaniye=0;
+			$(".suresizbitirbuton").addClass("d-none");
+			$(".oyuniptalbuton").removeClass("d-none");
+			if(sinavmodu=="sinavmodu5"){
+				$("#gerisayimmodal").modal("show");	
+			}
+			$("#yazilan-metin-sinavmodu2").addClass("bg-white").removeClass("bg-turkuaz");
+			$("#yazilan-metin-sinavmodu4").addClass("bg-white").removeClass("bg-turkuaz");
+			$(".suresizbitirbuton").removeClass("d-none");
+			$(".oyuniptalbuton").addClass("d-none");  
+			$(".Sayacbox").addClass("d-none");  						
+			$(".kalansurebox>.vsTime>p").text("Geçen Süre :");
+			$(".modal.show .yazilan-metin").removeAttr('disabled');
+			$(".kalansurebox").removeClass("d-none");
+			$(".modal.show .yazilan-metin").focus();
+			if ($("#klavyesesayari").prop('checked') == true) {
+				audio.src="/duello/media/klavye1.mp3"; 
+				audio.load();
+				audio.loop = true;
+				audio.currentTime = 0;
+				audio.play();
+			}
+			suresizsayimi = setInterval(function(){ 
+				++suresizsaniye;
+				saniyebilgisi=suresizsaniye;
+				$(".kalansure").text(pad(parseInt(suresizsaniye/60,10))+":"+pad(suresizsaniye%60));
+				$('.kalansaniye').html(suresizsaniye);
+			}, 1000);
+		}
+		else{
+			oyunbasladi(surebilgisi, saniyebilgisi);
+		}
+		scrollToElement(); 
+		document.querySelector('.modal.show .yazilacak-metin').scrollTop=0;
+		$(".modal.show .yazilan-metin").focus();
+	}
+});
+$(document).keyup(function(e) {
+	if (e.key === "Escape") { // escape key maps to keycode `27`
+		if(surebilgisi=="suresiz"){
+			oyunbitti();
+		}
+	}
+});
+$('body').on('blur keyup', '.yazilan-metin', function (e) {
+	if (kalansaniye <= 0 && surebilgisi!="suresiz") { return false; }
+	var asciiKodu = (e.keyCode ? e.keyCode : e.which);
+	if ($('.modal.show').hasClass('sinavmod')){	
+		if(asciiKodu == BOSLUKTUSU){
+			sinavmodu=true;
+			dtv=0;
+			ytv=0;
+			dyks=0;
+			yyks=0;
+			dy_hesapla();  
+			var toplamk=dyks+yyks;
+			var siradaki=toplamk+1;
+			$(".toplamkelime").text(toplamk);
+			$(".modal.show span").removeClass("golge");
+			//$(".modal.show span").removeClass("text-danger");
+			$(".modal.show span[z='"+siradaki+"']").addClass("golge");
+			scrollToElement1();
+			$(".me-score").text(dyks);
+		}
+	}
+	else{
+		var giris = $(".modal.show .yazilan-metin").val().split(" "); 
+		var giris1;
+		var giris2;
+		var giris3;
+		var giris4;
+		if(asciiKodu == BOSLUKTUSU && $(".modal.show .yazilan-metin").val() == ' '){
+			}else if(asciiKodu == BOSLUKTUSU){
+			giris1=giris[0];
+			giris4=kelimeListesi[kelimeIsaretleyici].trim();   
+			$('.modal.show .yazilacak-metin span[z="'+kelimeIsaretleyici+'"]').removeClass("text-danger font-weight-bold");
+			if(giris1 == giris4){
+				$('.modal.show .yazilacak-metin span[z="'+kelimeIsaretleyici+'"]').removeClass("golge").addClass("text-success");
+				dyks++;
+				dtv += giris4.length;
+				sinavmodsonuc.push(giris1);
+				dtv++; // Boşluk vuruşu
+				hataDenetimi = 0;
+				}else if(hataDenetimi < 7){
+				hataDenetimi++;
+				$('.modal.show .yazilacak-metin span[z="'+kelimeIsaretleyici+'"]').removeClass("golge").addClass("text-danger");
+				yyks++;
+				ytv += giris4.length;
+				yanliskelimeler.push(giris4);
+				sinavmodsonuc.push('<span class="text-danger">'+giris1+'</span>');   
+				ytv++;
+				}else{
+				kelimeIsaretleyici--;
+			}
+			kelimeIsaretleyici++;
+			$('.modal.show .yazilacak-metin span[z="'+kelimeIsaretleyici+'"]').addClass("golge");
+			$(".modal.show .yazilan-metin").val(giris[1]);
+			$(".me-score").text(dyks);
+			scrollToElement(); 
+			}else{  
+			giris2=$(".modal.show .yazilan-metin").val().replace(/\s/g,'');
+			giris3=kelimeListesi[kelimeIsaretleyici].trim().substr(0,$(".modal.show .yazilan-metin").val().length);
+			if(giris2==giris3){
+				$('.modal.show .yazilacak-metin span[z="'+kelimeIsaretleyici+'"]').removeClass("text-danger font-weight-bold");
+				}else{
+				$('.modal.show .yazilacak-metin span[z="'+kelimeIsaretleyici+'"]').addClass("text-danger font-weight-bold");
+			}
+		}
+		var toplamk=dyks+yyks;
+		$(".toplamkelime").text(toplamk);
+	}
+});
+function metintemizle(yazi) {
+	var metin = yazi;
+	metin = metin.replace(/</g, '&lt;');
+	metin = metin.replace(/>/g, '&gt;');
+	metin = metin.replace(/^\s+|\s+$/g, '');
+	metin = metin.replace(/\s+/g, ' ');
+	return metin;
+}
+function imlasiz(yazi) {
+	var metin = yazi;
+	//metin = metin.replace(/\n/g, ' ');
+	//metin = metin.replace(/\r/g, ' ');
+	//metin = metin.replace(/\t/g, ' ');
+	metin = metin.replace(/â/g, 'a');
+	metin = metin.replace(/Â/g, 'a');
+	metin = metin.replace(/ê/g, 'e');
+	metin = metin.replace(/Ê/g, 'e');
+	metin = metin.replace(/î/g, 'i');
+	metin = metin.replace(/Î/g, 'i');
+	metin = metin.replace(/û/g, 'u');
+	metin = metin.replace(/Û/g, 'u');
+	metin = metin.replace(/İ/g, 'i');
+	metin = metin.replace(/i/g, 'i');
+	metin = metin.replace(/I/g, 'ı');
+	metin = metin.replace(/Ğ/g, 'ğ');
+	metin = metin.replace(/Ü/g, 'ü');
+	metin = metin.replace(/Ş/g, 'ş');
+	metin = metin.replace(/Ö/g, 'ö');
+	metin = metin.replace(/Ç/g, 'ç');
+	metin = metin.toLocaleLowerCase('tr');
+	metin = metin.replace(/\./g, '');
+	metin = metin.replace(/\,/g, '');
+	metin = metin.replace(/\:/g, '');
+	metin = metin.replace(/\;/g, '');
+	metin = metin.replace(/\'/g, '');
+	metin = metin.replace(/\’/g, '');
+	metin = metin.replace(/\?/g, '');
+	metin = metin.replace(/\!/g, '');
+	metin = metin.replace(/\"/g, '');
+	metin = metin.replace(/\(/g, '');
+	metin = metin.replace(/\)/g, '');
+	metin = metin.replace(/\-/g, '');
+	return metin;
+}
+function imlali(yazi) {
+	var metin = yazi;
+	metin = metin.replace(/\n/g, ' ');
+	metin = metin.replace(/\r/g, ' ');
+	return metin;
+} 
+function dy_hesapla() {
+	dtv = 0;
+	ytv = 0;
+	dyks = 0;
+	yyks = 0;
+	dogru = 0;
+	yanlis = 0;
+	satiratlama = 0;
+	dogrukelimeharfsayisi = 0;
+	var sinavmetni = metinbilgisi;
+	var adaymetni = $(".modal.show .yazilan-metin").val();
+	var adaymetni_orjinal = $(".modal.show .yazilan-metin").val();
+	if (imlabilgisi == "imlasiz" || imlabilgisi == "ozel") {
+		adaymetni = imlasiz(adaymetni);
+		sinavmetni = imlasiz(sinavmetni);
+		} else {
+		adaymetni_orjinal = imlali(adaymetni_orjinal);
+		adaymetni = imlali(adaymetni);
+		sinavmetni = imlali(sinavmetni);
+	}
+	adaymetni_orjinal = metintemizle(adaymetni_orjinal);
+	adaymetni = metintemizle(adaymetni);
+	sinavmetni = metintemizle(sinavmetni);
+	adaymetni_orjinal = adaymetni_orjinal.split(' ');						
+	adaymetni = adaymetni.split(' ');
+	sinavmetni = sinavmetni.split(' ');
+	yanliskelimeler=[];
+	sinavmodsonuc=[];
+	for (var a = 0; a < adaymetni.length; a++) {
+		var baslangic = a - 50;
+		var bitis = a + 50;
+		for (var b = baslangic; b < bitis; b++) {
+			if (sinavmetni[b] === adaymetni[a]) {
+				if (parseInt(b - a) > 10) {
+					satiratlama++;
+					//sinavmodsonuc.push('<span class="text-warning">'+adaymetni[a]+'</span>');    
+				}
+				else{
+					//sinavmodsonuc.push(adaymetni[a]);  
+				}
+				dyks = dyks + 1;
+				dtv = dtv + adaymetni[a].length;
+				sinavmodsonuc.push(adaymetni[a]);  
+				sinavmetni[b] = b + sinavmetni[b];
+				break;
+				} else {
+				if (b === bitis - 1) {
+					yyks = yyks + 1;
+					yanliskelimeler.push(adaymetni[a]);  
+					sinavmodsonuc.push('<span class="text-danger">'+adaymetni[a]+'</span>');    
+					adaymetni_orjinal[a] = '<span class="text-danger">' + adaymetni_orjinal[a] + '</span>';
+					ytv = ytv + adaymetni[a].length;
+				}
+			}
+		}
+	} 
+	if (satiratlama > 1) {
+		//satiratlama = 1;
+		} else {
+		//satiratlama = 0;
+	}
+	//scrollToElement();
+	return true;
+}
+function sayacsifirla() {
+	$(".keyboard li").removeClass("selected");
+	$(".modal.show .yazilacak-metin span").removeClass("golge").removeClass("text-danger").removeClass("text-success");
+	$(".modal.show .yazilacak-metin span:first").addClass("golge");
+	$(".modal.show .yazilacak-metin").removeClass("kutulu");
+	$(".modal.show .yazilacak-metin").removeClass("isaretsiz");
+	dtv = 0;
+	ytv = 0;
+	dyks = 0;
+	yyks = 0;
+	onparmaksure=0;
+	kelimeIsaretleyici = 0;
+	sinavmodsonuc=[];
+	oncekisatir = 60;
+	$('.kalansurebox').addClass("d-none");						
+	$(".Sayacbox").removeClass("d-none");  
+	Sayac.text("5");
+	document.querySelector('.yazilacak-metin').scrollTop = 0;
+	$(".me-score").text("0");
+	gerisayimsaniye = 5;
+	$('.yazilan-metin').val("");
+	$('.yazilan-metin').prop("disabled", true);
+	if (tamekran == true) {
+		var full_screen_element = document.fullscreenElement;
+		if(full_screen_element !== null){
+			document.exitFullscreen(); 								
+		}
+	};
+	if ($("#klavyesesayari").prop('checked') == true) {
+		audio.pause();
+		audio.currentTime = 0;
+	}
+	clearInterval(oyunbaslamasayimi);
+	//clearInterval(oyunbaslamasayimi1);
+	clearInterval(oyuntimer);
+	clearInterval(isteksayimi);
+	clearInterval(onaygerisayimi);
+	clearInterval(suresizsayimi);
+	clearInterval(bestengerisay);
+	//clearInterval(bestengerisay1);
+}
+window.onresize = function() {
+	scrollToElement()
+}
+function scrollToElement() { 
+	var parentElement = document.querySelector('.modal.show .yazilacak-metin');
+	var childElement = document.querySelector('.modal.show .yazilacak-metin .golge'); //eski class golge idi 
+	if (childElement !== null) {
+		var konum=parentElement.clientHeight+parentElement.scrollTop; 
+		var altkonum=childElement.offsetTop+50;
+		if (altkonum > konum) {
+			$(".modal.show .yazilacak-metin").animate({ scrollTop: parentElement.scrollTop + 20 }, 'slow', 'linear');
+		}
+	}
+} 
+function scrollToElement1() { 
+	var parentElement = document.querySelector('.modal.show .yazilacak-metin');
+	var childElement = document.querySelector('.modal.show .yazilan-metin'); //eski class golge idi 
+	$(".modal.show .yazilacak-metin").animate({ scrollTop: $('.modal.show .yazilan-metin').scrollTop()}, 'slow', 'linear');
+} 
+function scrollToElement2() {
+	var parentElement = document.querySelector('.modal.show .yazilacak-metin');
+	var childElement = document.querySelector('.golge'); //eski class golge idi 
+	if (childElement !== null) {
+		var mevcutkonum = childElement.offsetTop - parentElement.offsetTop - 5;
+		//if (mevcutkonum > 50) {
+		parentElement.scrollTop = mevcutkonum ;
+		//}
+	}
+}
+$("select1").select2({
+	templateResult: function(state) {
+		let $opt = $(state.element);
+		if ($opt.hasClass("d-none")) {
+			return null;
+		}
+		return state.text;
+	}
+});
+function anasayfayadon() {
+	sayacsifirla();
+	modalgizle();
+}
+function saveAs(uri, filename) {
+	var link = document.createElement('a');
+	if (typeof link.download === 'string') {
+		link.href = uri;
+		link.download = filename;
+		//Firefox requires the link to be in the body
+		document.body.appendChild(link);
+		//simulate click
+		link.click();
+		//remove the link when done
+		document.body.removeChild(link);
+		} else {
+		window.open(uri);
+	}
+	$(".takeshot").removeClass("d-none");;
+	window.scrollTo(0, 0);
+}
+function takeshot() {
+	window.scrollTo(0, 0);
+	$(".takeshot").addClass("d-none");;					
+	setTimeout(function(){
+		html2canvas($("#screenekrani")[0]).then(function(canvas) {
+			var img = canvas.toDataURL();
+			saveAs(img, userNAme+'.png');
+		});
+	},2000);
+}
+function takeshot1() {
+	window.scrollTo(0, 0);
+	$(".takeshot").addClass("d-none");;		
+	setTimeout(function(){
+		html2canvas($("#screenekrani1")[0]).then(function(canvas) {
+			var img = canvas.toDataURL();
+			saveAs(img, userNAme+'.png');
+		});
+	},2000);
+}
+function takeshot2() {
+	window.scrollTo(0, 0);
+	$(".takeshot").addClass("d-none");;		
+	setTimeout(function(){
+		html2canvas($("#screenekrani2")[0]).then(function(canvas) {
+			var img = canvas.toDataURL();
+			saveAs(img, userNAme+'.png');
+		});
+	},2000);
+}
+var onparmaksure =0;
+var test;
+function fontdegistir(e){
+	var cur_size = parseInt($(".modal.show .yazilacak-metin").css('font-size'));
+	if(e=="-"){
+		cur_size=cur_size-1;
+		}else{
+		cur_size=cur_size+1;
+	}
+	$(".modal.show .yazilacak-metin").css('font-size', cur_size.toString()+'px');
+}
+$(function() {
+	var btn = $('.btn'), bg_1 = $('.bg-1'), bg_2 = $('.bg-2'), ang_a = $('.ang-a'), ang_b = $('.ang-b'), ang_c = $('.ang-c'), text = $('.text'), glow = $('.glow'), dots = $('.dots'), shine = $('.shine');
+	bg_2.off().on('animationend webkitAnimationEnd oAnimationEnd mozAnimationEnd',function(){
+		setTimeout(function(){
+			bg_2.fadeOut('fast').addClass('d-none').removeClass(bg_2.data('in'));
+			text.removeClass('d-none').addClass(text.data('in'));
+		},600);
+	});
+	text.off().on('animationend webkitAnimationEnd oAnimationEnd mozAnimationEnd',function(){
+		setTimeout(function(){
+			text.addClass('txt-ind');
+			glow.removeClass('d-none').addClass(glow.data('in'));
+			dots.removeClass('d-none');
+			shine.removeClass('d-none').addClass(shine.data('in'));
+		},50);
+	});
+	glow.off().on('animationend webkitAnimationEnd oAnimationEnd mozAnimationEnd',function(){
+		bg_2.removeAttr('style').removeClass('d-none').addClass(bg_2.data('out'));
+	});
+	shine.off().on('animationend webkitAnimationEnd oAnimationEnd mozAnimationEnd',function(){
+		setTimeout(function(){
+			dots.fadeOut(300);
+			glow.fadeOut(500);
+		},1000);
+		setTimeout(function(){
+			shine.fadeOut(400);
+			bg_1.removeClass(bg_1.data('in')).addClass(bg_1.data('out'));
+		},2000);
+		setTimeout(function(){
+			text.removeClass(text.data('in')).addClass(text.data('out'));
+			setTimeout(function(){
+				$(document).trigger('animate:reset');
+			},500);
+		},2500);
+	});
+	$(document).on('animate:reset',function(){
+		$('.el').each(function(){
+			$(this).addClass('d-none').removeClass($(this).data('in')).removeClass($(this).data('out')).removeAttr('style');
+		});
+		text.removeClass('txt-ind');
+		$('#rekormodal').modal("hide");
+	});
+	$(".metingrubu:not(#metingrubu)").each(function(e){
+		metingetir($(this))
+	});
+	//$("#rekormodal").modal("show"); 
+	$('#rekormodal').on('shown.bs.modal', function(e) {
+		ang_a.removeClass('d-none').removeClass(ang_a.data('in')).addClass(ang_a.data('in'));
+		ang_b.removeClass('d-none').removeClass(ang_b.data('in')).addClass(ang_b.data('in'));
+		ang_c.removeClass('d-none').removeClass(ang_c.data('in')).addClass(ang_c.data('in'));
+		bg_2.removeClass('d-none').removeClass(bg_2.data('out')).addClass(bg_2.data('in'));
+	});
+	//$("#rekor-ekrani").modal("show") 
+	$('#rekormodal').on('hide.bs.modal', function(e) {
+		$("#rekor-ekrani").modal("show"); 
+	});
+});
+$('#metinanagrubu').select2({
+	}).on("change", function (e) {
+	$('#metinler').empty();
+	$('#metingrubu').empty();
+	$.ajax({
+		type: 'GET',
+		url: "/duello/metingetir_yeni.php?aksiyon=metingrubugetir&grup="+$('#metinanagrubu').val(),
+		}).then(function (data) {	
+		$('#metingrubu').select2("destroy");
+		data=JSON.parse(data);
+		data.forEach((topon,index) => {
+			var newOption = new Option(topon.text, topon.id, false, false);
+			$('#metingrubu').append(newOption);
+		});
+		$('#metingrubu').select2().trigger('change');
+	});
+}); 
+$('#metingrubu').select2({
+	}).on("change", function (e) {
+	$('#metinler').empty();
+	$.ajax({
+		type: 'GET',
+		url: "/duello/metingetir_yeni.php?aksiyon=metin&grup="+$('#metingrubu').val(),
+		}).then(function (data) {	
+		$('#metinler').select2("destroy");
+		data=JSON.parse(data);
+		data.forEach((topon,index) => {
+			var newOption = new Option(topon.text, topon.id, false, false);
+			$('#metinler').append(newOption);
+		});
+		$('#metinler').select2().trigger('change');
+		//$('#metinler').trigger('change');
+	});
+}); 
+function kopyala(){
+	navigator.clipboard.writeText(yanlislar)
+}
+$(function () {
+	$("#oyunsuresecimi1").select2({
+		dropdownParent: $('#odaolusturmodal'),
+		minimumResultsForSearch: Infinity
+	})
+	$("#sinavmodusecinmi1").select2({
+		dropdownParent: $('#odaolusturmodal'),
+		minimumResultsForSearch: Infinity
+	})
+	$("#duellogizlili1").select2({
+		dropdownParent: $('#odaolusturmodal'),
+		minimumResultsForSearch: Infinity
+	})
+	$("#imlabilgisi1").select2({
+		dropdownParent: $('#odaolusturmodal'),
+		minimumResultsForSearch: Infinity
+	})
+	function formatState (state) {
+		if (!state.id) {
+			return state.text;
+		}
+		var baseUrl = "/duello/img/sinavmodlari";
+		var $state = $(
+			'<span><img style="width:35px;" src="' + baseUrl + '/' + state.element.value.toLowerCase() + '.png" class="me-1" /> ' + state.text + '</span>'
+		);
+		return $state;
+	};
+	$(".sinavmodusecinmi").select2({
+		templateResult: formatState,
+		minimumResultsForSearch: -1 
+	});
+});																																																																									

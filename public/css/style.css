@@ -1,0 +1,820 @@
+/* ==========================================================================
+   Katip Online Clone - Original Exact CSS (With Copy Protect & Auto-Scroll)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&family=Roboto:wght@400;500;700&display=swap');
+
+:root {
+  --primary-blue: #3586c6;
+  --primary-orange: #f18211;
+  --orange-hover: #d97107;
+  --teal-brand: #00a896;
+  --teal-katip: #34abbb;
+  --teal-dark: #008072;
+  --bg-main: #f4f7f6;
+  --card-bg: #ffffff;
+  --text-dark: #2d3748;
+  --text-muted: #718096;
+  --border-color: #cbd5e0;
+  --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 10px 25px rgba(0,0,0,0.12);
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Outfit', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header & Navbar */
+.main-header {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.brand-logo .brand-katip { color: var(--primary-orange); }
+.brand-logo .brand-online { color: var(--primary-blue); }
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.badge-role {
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.badge-teacher {
+  background-color: #ebf8ff;
+  color: #2b6cb0;
+  border: 1px solid #bee3f8;
+}
+
+.badge-student {
+  background-color: #f0fff4;
+  color: #276749;
+  border: 1px solid #c6f6d5;
+}
+
+/* Views Container */
+.app-container {
+  flex: 1;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.view-section {
+  display: none;
+}
+
+.view-section.active {
+  display: block;
+}
+
+/* Role Selector Screen */
+.role-card-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.role-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 2rem;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  border: 2px solid transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.role-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--primary-blue);
+}
+
+.role-icon {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #edf2f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin-bottom: 1.25rem;
+  color: var(--primary-blue);
+}
+
+.role-card.teacher-card .role-icon {
+  background: #feebc8;
+  color: var(--primary-orange);
+}
+
+.role-card.student-card .role-icon {
+  background: #e6fffa;
+  color: var(--teal-brand);
+}
+
+.role-title {
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.role-desc {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.btn-select-role {
+  width: 100%;
+  padding: 0.75rem 1.25rem;
+  border-radius: 8px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary-blue {
+  background-color: var(--primary-blue);
+  color: #fff;
+}
+
+.btn-primary-orange {
+  background-color: var(--primary-orange);
+  color: #fff;
+}
+
+.btn-teal {
+  background-color: var(--teal-brand);
+  color: #fff;
+}
+
+/* Teacher Dashboard Layout */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 1.5rem;
+  max-width: 1350px;
+  margin: 0 auto;
+}
+
+@media (max-width: 992px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-color);
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+
+.panel-header {
+  background: linear-gradient(135deg, var(--primary-blue), #2b6cb0);
+  color: #ffffff;
+  padding: 0.9rem 1.25rem;
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.panel-body {
+  padding: 1.25rem;
+}
+
+/* Setup Form */
+.setup-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #4a5568;
+  margin-bottom: 0.4rem;
+}
+
+.form-select, .form-input, .form-textarea {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e0;
+  font-size: 0.95rem;
+  outline: none;
+  background-color: #fff;
+}
+
+.option-buttons-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: 0.4rem;
+}
+
+.btn-option {
+  padding: 0.5rem 0.25rem;
+  border: 1px solid #cbd5e0;
+  background: #fff;
+  color: var(--text-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.btn-option.active {
+  background-color: #5d70e2;
+  color: #fff;
+  border-color: #5d70e2;
+}
+
+.btn-start-exam {
+  width: 100%;
+  padding: 0.85rem 1.5rem;
+  background: linear-gradient(135deg, var(--primary-orange), #e67e22);
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 800;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* Network Info */
+.ip-info-box {
+  background: #ebf8ff;
+  border: 1px dashed #3182ce;
+  border-radius: 8px;
+  padding: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.ip-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+.ip-url {
+  font-family: monospace;
+  font-weight: 700;
+  color: #2b6cb0;
+  background: #fff;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #bee3f8;
+}
+
+.qr-code-img {
+  width: 120px;
+  height: 120px;
+  display: block;
+  margin: 0.5rem auto;
+  border: 2px solid #fff;
+  border-radius: 6px;
+}
+
+/* Connected Students */
+.student-list {
+  list-style: none;
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+.student-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.9rem;
+}
+
+.student-name-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.status-dot.ready { background-color: #38a169; }
+.status-dot.typing { background-color: #3182ce; animation: pulse 1.2s infinite; }
+.status-dot.done { background-color: #805ad5; }
+
+/* ==========================================================================
+   BIZZAT KATİP ONLINE TYPING VIEW FULLSCREEN (Matches sinavmodu5 HTML & CSS)
+   ========================================================================== */
+#view-typing-exam {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #f8fafc;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: none;
+}
+
+#view-typing-exam.active {
+  display: block;
+}
+
+.modal-dialog-katip {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+
+.modal-content-katip {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  border: none;
+}
+
+.modal-body-katip {
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+  background: #ffffff;
+}
+
+.katip-layout-row {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Timer Column */
+.katip-timer-col {
+  width: 120px;
+  padding-top: 0.5rem;
+}
+
+.badge-bg-dark {
+  background-color: #212529;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+/* Center Typing Container */
+.katip-center-col {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 1rem;
+}
+
+.badge-vertical-container {
+  position: absolute;
+  top: 5.5rem;
+  left: -4.5rem;
+  transform: rotate(-90deg);
+  transform-origin: center center;
+  z-index: 10;
+}
+
+.badge-vertical-teal {
+  background-color: #34abbb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 4px;
+  display: inline-block;
+  letter-spacing: 1px;
+}
+
+.katip-textareas-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 0.75rem;
+  background: #ffffff;
+}
+
+.katip-upper-box {
+  height: 50%;
+  width: 100%;
+  position: relative;
+}
+
+/* Upper Box: Readonly Textarea (No Manual Mouse Scroll, No Copying) */
+.katip-upper-box textarea.yazilacak-metin {
+  width: 100%;
+  height: 100%;
+  font-size: 13pt;
+  text-indent: 20px;
+  font-family: 'Roboto', 'Inter', sans-serif;
+  line-height: 1.7;
+  color: #212529;
+  background-color: #ffffff !important;
+  border: 1px solid #dee2e6 !important;
+  border-radius: 4px;
+  padding: 1rem;
+  resize: none;
+  outline: none;
+  text-align: justify;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -ms-user-select: none !important;
+  overflow-y: hidden !important; /* Hide scrollbars, auto-scroll via JS only */
+}
+
+.katip-lower-box {
+  height: 50%;
+  width: 100%;
+}
+
+/* Lower Box: Editable Textarea (No Pasting) */
+.katip-lower-box textarea.yazilan-metin {
+  width: 100%;
+  height: 100%;
+  font-size: 13pt;
+  text-indent: 20px;
+  font-family: 'Roboto', 'Inter', sans-serif;
+  line-height: 1.7;
+  color: #212529;
+  background-color: #ffffff !important;
+  border: 2px solid #34abbb !important;
+  border-radius: 4px;
+  padding: 1rem;
+  resize: none;
+  outline: none;
+}
+
+/* Close Button Column */
+.katip-close-col {
+  width: 60px;
+  text-align: right;
+}
+
+.btn-katip-close {
+  cursor: pointer;
+  display: inline-block;
+  padding: 4px;
+}
+
+/* ==========================================================================
+   BIZZAT KATİP ONLINE RESULTS VIEW OVERLAY (Expanded Width & Optimized Padding)
+   ========================================================================== */
+#view-results-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background-color: #00a8a8;
+  width: 100vw;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.5rem 1rem 3rem 1rem;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+#view-results-screen.active {
+  display: flex;
+}
+
+.results-hero-title {
+  color: #ffffff;
+  font-family: 'Outfit', 'Comic Sans MS', cursive, sans-serif;
+  font-size: 2.5rem;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 1.25rem;
+  letter-spacing: 1px;
+}
+
+.results-card-main {
+  background: #ffffff;
+  border-radius: 8px;
+  max-width: 1140px;
+  width: 100%;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  overflow: hidden;
+}
+
+.results-card-header {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.results-user-badge {
+  background: #00a896;
+  color: #ffffff;
+  padding: 0.4rem 1rem;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.results-finished-label {
+  color: #e53e3e;
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.35rem;
+}
+
+.results-body-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+
+@media (max-width: 768px) {
+  .results-body-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.details-box {
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.details-box-header {
+  background: #ffffff;
+  padding: 0.65rem 1rem;
+  font-weight: 700;
+  font-size: 1rem;
+  text-align: center;
+  border-bottom: 1px solid #edf2f7;
+  color: #2d3748;
+}
+
+.metrics-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.metrics-table tr {
+  border-bottom: 1px solid #f1f5f9;
+}
+.metrics-table tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+
+.metrics-table td {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.metrics-table td.label-td {
+  font-weight: 700;
+  color: #2b6cb0;
+  width: 65%;
+}
+
+.metrics-table td.val-td {
+  font-weight: 800;
+  text-align: right;
+  font-size: 1.05rem;
+}
+
+.val-green { color: #276749; }
+.val-red { color: #e53e3e; }
+
+.wrong-words-box {
+  padding: 0.85rem 1rem;
+  height: 250px;
+  overflow-y: auto;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #333333;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: justify;
+}
+
+#results-wrong-list-summary {
+  word-break: break-word;
+  max-height: 60px;
+  overflow-y: auto;
+}
+
+.results-footer-tags {
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.detail-tag {
+  background: #5d70e2;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.35rem 0.75rem;
+  border-radius: 4px;
+}
+
+.btn-home-return {
+  background: #ff7657;
+  color: #ffffff;
+  padding: 0.75rem 2.5rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  margin-top: 1.5rem;
+  box-shadow: 0 4px 12px rgba(255, 118, 87, 0.4);
+}
+
+.btn-home-return:hover {
+  background: #f05432;
+}
+
+/* Smooth Single-Pop 5-Second Countdown Modal */
+.countdown-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 999999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+
+.countdown-number {
+  font-family: var(--font-heading);
+  font-size: 8.5rem;
+  font-weight: 800;
+  color: var(--primary-orange);
+  display: inline-block;
+  text-shadow: 0 4px 20px rgba(241, 130, 17, 0.4);
+}
+
+.countdown-pop {
+  animation: countdownPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.27) forwards;
+}
+
+@keyframes countdownPop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.countdown-text {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 1rem;
+}
+
+/* Leaderboard Table */
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.25rem;
+}
+
+.leaderboard-table th {
+  background: #edf2f7;
+  color: #2d3748;
+  font-weight: 700;
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+}
+
+.leaderboard-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.rank-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.rank-1 { background: #ecc94b; color: #744210; }
+.rank-2 { background: #e2e8f0; color: #4a5568; }
+.rank-3 { background: #ed8936; color: #fff; }
+.rank-other { background: #edf2f7; color: #718096; }
